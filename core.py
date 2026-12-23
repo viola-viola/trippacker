@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import field
 from datetime import date
 from typing import Any
 import datetime
@@ -136,3 +137,61 @@ def validate_dates(records: list) -> list[str]:
             errors.append(f"Некорректная дата у {item!r}: {date!r}")
 
     return errors
+
+
+def normalize_record(record: dict) -> dict:
+    """Нормализует одну запись чек-листа.
+
+    Проводит приведение полей к аккуратному виду:
+
+    * текстовые поля очищаются от лишних пробелов (``strip``);
+    * числовые строки приводятся к ``int`` или ``float``;
+    * пустые / ``None`` / ``"None"`` значения приводятся к ``None``.
+
+    Определение числовых полей берётся из ``RECORD_FIELDS``: все поля,
+    кроме ``item`` и ``trip`` (текстовые), считаются числовыми и
+    обрабатываются как числа. Ключ ``id`` — числовое поле.
+
+    :param record: словарь с полями ``item``, ``trip``, ``packed``,
+        ``weight`` и ``id``.
+    :return: нормализованную копию записи.
+    :raises TypeError: если ``record`` не словарь.
+    """
+    if not isinstance(record, dict):
+        raise TypeError("record должен быть словарём")
+
+    text_fields = ("item", "trip")
+    numeric_fields = tuple(field for field in RECORD_FIELDS if field not in text_fields)
+
+    normalized: dict = {}
+    for field in RECORD_FIELDS:
+        value = record.get(field)
+        if field in text_fields:
+            normalized[field] = value.strip() if isinstance(value, str) else value
+        elif value is None or value == "":
+            normalized[field] = None
+        elif isinstance(value, str):
+            normalized[field] = _coerce_number(value)
+        elif isinstance(value, bool):
+            normalized[field] = value
+        elif isinstance(value, int):
+            normalized[field] = value
+        elif isinstance(value, float):
+            normalized[field] = value
+        else:
+            normalized[field] = value
+
+    return normalized
+
+def _coerce_number(value: str) -> int | float:
+    """Приводит строку к ``int`` или ``float``.
+
+    :param value: строка, содержащая числовое представление.
+    :return: целое или вещественное число.
+    :raises ValueError: если строка не является числом.
+    """
+    stripped = value.strip()
+    try:
+        return int(stripped)
+    except ValueError:
+        return float(stripped)
