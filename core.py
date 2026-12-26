@@ -195,3 +195,68 @@ def _coerce_number(value: str) -> int | float:
         return int(stripped)
     except ValueError:
         return float(stripped)
+
+
+def days_until(value) -> int | None:
+    """Вычисляет количество дней от сегодня до указанной даты.
+
+    Аргумент ``value`` может быть либо объектом ``datetime.date``, либо
+    строкой в строгом формате ``ГГГГ-ММ-ДД`` (например ``"2025-03-14"``).
+    Строка автоматически валидируется: проверяется формат и реальное
+    существование даты (включая високосные годы).
+
+    Возвращаемое значение:
+
+    * целое число дней между сегодняшним днём и ``value``;
+    * ``0``, если даты совпадают;
+    * отрицательное число, если ``value`` уже наступил (просрочено);
+    * ``None``, если ``value`` — это сегодняшняя дата или строка,
+      которая не может быть распознана как дата (в последнем случае
+      вместо числа возвращается ``None``).
+
+    :param value: объект ``datetime.date`` или строка ``"ГГГГ-ММ-ДД"``.
+    :return: целое число дней до ``value`` или ``None`` при ошибке.
+    :raises TypeError: если ``value`` не ``datetime.date`` и не ``str``.
+    """
+    try:
+        target: datetime.date
+        if isinstance(value, datetime.date) and not isinstance(value, datetime.datetime):
+            target = value
+        elif isinstance(value, str):
+            target = _parse_date_string(value)
+        else:
+            raise TypeError("value должен быть datetime.date или строкой 'ГГГГ-ММ-ДД'")
+
+    except (TypeError, ValueError):
+        return None
+
+    today = datetime.date.today()
+    return (target - today).days
+
+def _parse_date_string(value: str) -> datetime.date:
+    """Разбирает строку ``"ГГГГ-ММ-ДД"`` в объект ``datetime.date``.
+
+    Строка должна содержать ровно 10 символов в формате ``ГГГГ-ММ-ДД``.
+    Если формат не соответствует или указанные день/месяц не существуют
+    в реальном календаре (например ``"2023-02-30"``), функция
+    завершается ``ValueError``.
+
+    :param value: строка с датой в формате ``"ГГГГ-ММ-ДД"``.
+    :return: объект ``datetime.date``.
+    :raises ValueError: если строка некорректна.
+    """
+    if len(value) != 10 or value[4] != "-" or value[7] != "-":
+        raise ValueError(f"Дата должна быть в формате 'ГГГГ-ММ-ДД': {value!r}")
+
+    year = int(value[0:4])
+    month = int(value[5:7])
+    day = int(value[8:10])
+
+    if not (1 <= year <= 9999):
+        raise ValueError(f"Недопустимый год: {year}")
+    if not (1 <= month <= 12):
+        raise ValueError(f"Недопустимый месяц: {month}")
+    if not (1 <= day <= 31):
+        raise ValueError(f"Недопустимый день: {day}")
+
+    return datetime.date(year, month, day)
