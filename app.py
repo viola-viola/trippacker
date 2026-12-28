@@ -2,12 +2,33 @@
 
 from __future__ import annotations
 
+from core import bulk_update, days_until, normalize_record, validate_dates
+from reports import count_by_value
+
+
 VERSION = "0.1.0"
 
 
 def main() -> None:
     """Точка входа TripPacker."""
     print(f"TripPacker {VERSION}")
+
+    records = reset_demo("demo")
+
+    print("Нормализованный пункт:", normalize_record(records[0]))
+
+    print("Дней до даты вылета:", days_until("2025-08-20"))
+
+    updated = bulk_update(
+        records,
+        ids=[1],
+        changes={"collected": True},
+    )
+    print("После bulk_update:", updated[0]["name"], updated[0]["collected"])
+
+    print("Некорректные даты:", validate_dates(["2025-13-01", "not-a-date"]))
+
+    print("Собрано пунктов:", count_by_value(updated, "collected"))
 
 
 def reset_demo(checklist_id: str = "demo") -> list[dict]:
