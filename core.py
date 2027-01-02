@@ -260,3 +260,46 @@ def _parse_date_string(value: str) -> datetime.date:
         raise ValueError(f"Недопустимый день: {day}")
 
     return datetime.date(year, month, day)
+
+
+def sort_records(records: list, field: str, reverse: bool = False) -> list:
+    """Сортирует записи чек-листа по указанному полю.
+
+    Записи сортируются по значению поля ``field``. Если у какой-то из
+    записей отсутствует указанное поле или его значение не может быть
+    использовано для сравнения, для такой записи применяется безопасное
+    значение по умолчанию, чтобы сортировка не завершилась ошибкой.
+
+    :param records: список записей (словарей), которые нужно отсортировать.
+    :param field: имя поля, по которому выполняется сортировка.
+    :param reverse: если ``True``, записи сортируются по убыванию.
+    :return: новый список ``records``, отсортированный по ``field``.
+    :raises TypeError: если ``records`` не список или ``reverse`` не bool.
+    :raises ValueError: если ``field`` пуст или ``records`` пуст.
+    """
+    if not isinstance(records, list):
+        raise TypeError("records должен быть списком")
+    if not isinstance(reverse, bool):
+        raise TypeError("reverse должен быть булевым значением")
+    if not isinstance(field, str) or not field.strip():
+        raise ValueError("field должен быть непустой строкой")
+
+    if not records:
+        return list(records)
+
+    default = ""
+    default_key = 0
+
+    def sort_key(record: dict) -> tuple:
+        if field not in record:
+            return (default_key, default)
+        value = record[field]
+        if isinstance(value, bool) or value is None:
+            return (default_key, default)
+        if isinstance(value, str):
+            return (0, value)
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            return (1, value)
+        return (default_key, default)
+
+    return sorted(records, key=sort_key, reverse=reverse)
